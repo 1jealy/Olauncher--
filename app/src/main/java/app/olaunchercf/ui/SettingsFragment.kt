@@ -296,6 +296,25 @@ class SettingsFragment : Fragment() {
                             onClick = { askWeatherCity(city) },
                         )
                     },
+                    { _, onChange ->
+                        SettingsToggle(
+                            title = stringResource(R.string.show_screen_time),
+                            onChange = onChange,
+                            state = remember { mutableStateOf(prefs.showScreenTime) }
+                        ) { toggleShowScreenTime() }
+                    },
+                    { _, _ ->
+                        val count = remember { mutableStateOf(Checklist.items(prefs).size) }
+                        SettingsAppSelector(
+                            title = stringResource(R.string.checklist),
+                            currentSelection = mutableStateOf(
+                                if (count.value == 0) stringResource(R.string.off)
+                                else stringResource(R.string.checklist_count, count.value)
+                            ),
+                            active = count.value > 0,
+                            onClick = { editChecklist(count) },
+                        )
+                    },
                     { _, _ ->
                         val dday = remember { mutableStateOf(DDay.label(prefs)) }
                         SettingsAppSelector(
@@ -592,6 +611,39 @@ class SettingsFragment : Fragment() {
                 prefs.ddayDate = date
                 prefs.ddayTitle = input.text.toString().trim()
                 state.value = DDay.label(prefs)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun toggleShowScreenTime() {
+        prefs.showScreenTime = !prefs.showScreenTime
+        if (prefs.showScreenTime && !ScreenTime.hasPermission(requireContext())) {
+            showToastLong(requireContext(), getString(R.string.screen_time_permission_hint))
+            ScreenTime.openPermissionSettings(requireContext())
+        }
+    }
+
+    // one item per line
+    private fun editChecklist(count: MutableState<Int>) {
+        val input = EditText(requireContext()).apply {
+            setText(Checklist.items(prefs).joinToString("\n"))
+            hint = getString(R.string.checklist_hint)
+            minLines = 4
+            gravity = android.view.Gravity.TOP or android.view.Gravity.START
+        }
+        val container = FrameLayout(requireContext()).apply {
+            val padding = dp2px(resources, 20)
+            setPadding(padding, padding / 2, padding, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.checklist)
+            .setMessage(R.string.checklist_message)
+            .setView(container)
+            .setPositiveButton(R.string.save) { _, _ ->
+                Checklist.setItems(prefs, input.text.toString())
+                count.value = Checklist.items(prefs).size
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

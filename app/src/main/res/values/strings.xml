@@ -141,4 +141,15 @@
     <string name="weather_error_dns">Weather servers are blocked on this network (DNS). Try mobile data or turn off Private DNS / ad blocking.</string>
     <string name="weather_error_ssl">This network blocks secure connections to weather servers (school or office Wi-Fi?). Try mobile data.</string>
     <string name="weather_error_timeout">Weather servers did not answer in time. Tap to try again.</string>
+    <string name="show_screen_time">Show screen time</string>
+    <string name="screen_time_hours">Today %1$dh %2$dm</string>
+    <string name="screen_time_minutes">Today %1$dm</string>
+    <string name="screen_time_no_permission">Tap to allow usage access</string>
+    <string name="screen_time_permission_hint">Allow usage access for Olauncher Clutter Free to show today\'s screen time.</string>
+    <string name="checklist">Daily checklist</string>
+    <string name="checklist_count">%d items</string>
+    <string name="checklist_hint">e.g.\nWorkout\nRead 10 pages</string>
+    <string name="checklist_message">One item per line. Check marks reset every day.</string>
+    <string name="checklist_item_todo">○ %s</string>
+    <string name="checklist_item_done">● %s</string>
 </resources>

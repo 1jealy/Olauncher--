@@ -69,6 +69,27 @@
             android:visibility="gone"
             tools:text="Exam D-12"
             tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/screenTime"
+            style="@style/TextDefault"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingHorizontal="2dp"
+            android:textSize="@dimen/date_size"
+            android:visibility="gone"
+            tools:text="Today 2h 13m"
+            tools:visibility="visible" />
+
+        <!-- Daily checklist, filled in code -->
+        <LinearLayout
+            android:id="@+id/checklistLayout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Home apps-->

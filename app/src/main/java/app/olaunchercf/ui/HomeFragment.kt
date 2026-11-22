@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Paint
 import android.os.Vibrator
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -47,10 +48,13 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     private var weatherLoading = false
 
-    // refreshes the D-day when the date changes while the home screen is open
+    // refreshes the D-day and the checklist when the date changes while the home screen is open
     private val dateChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (_binding != null) updateDday()
+            if (_binding == null) return
+            updateDday()
+            updateChecklist()
+            updateScreenTime()
         }
     }
 
@@ -83,6 +87,16 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
         initSwipeTouchListener()
         initClickListeners()
+
+        // keep the home apps below the clock, date and checklist
+        val minTop = dp2px(resources, 112)
+        binding.dateTimeLayout.addOnLayoutChangeListener { v, _, _, _, bottom, _, _, _, _ ->
+            val top = maxOf(minTop, bottom + dp2px(resources, 16))
+            val apps = binding.homeAppsLayout
+            if (apps.paddingTop != top) v.post {
+                _binding?.homeAppsLayout?.setPadding(apps.paddingLeft, top, apps.paddingRight, apps.paddingBottom)
+            }
+        }
     }
 
     override fun onStart() {
@@ -93,8 +107,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.date.textSize = prefs.textSize.toFloat()
         binding.weather.textSize = prefs.textSize.toFloat()
         binding.dday.textSize = prefs.textSize.toFloat()
+        binding.screenTime.textSize = prefs.textSize.toFloat()
         setDateFormat()
         updateDday()
+        updateChecklist()
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_DATE_CHANGED)
@@ -107,6 +123,54 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     override fun onStop() {
         try { requireContext().unregisterReceiver(dateChangeReceiver) } catch (_: Exception) { }
         super.onStop()
+    }
+
+    private fun updateScreenTime() {
+        if (!prefs.showScreenTime) {
+            binding.screenTime.visibility = View.GONE
+            return
+        }
+        binding.screenTime.visibility = View.VISIBLE
+        val context = requireContext().applicationContext
+        lifecycleScope.launch {
+            val millis = ScreenTime.todayMillis(context)
+            _binding?.screenTime?.text = if (millis == null) context.getString(R.string.screen_time_no_permission)
+            else ScreenTime.format(context, millis)
+        }
+    }
+
+    private fun updateChecklist() {
+        val layout = binding.checklistLayout
+        layout.removeAllViews()
+        val items = Checklist.items(prefs)
+        layout.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        if (items.isEmpty()) return
+
+        val done = Checklist.done(prefs)
+        for (item in items) {
+            val checked = item in done
+            val view = layoutInflater.inflate(R.layout.home_app_button, layout, false) as TextView
+            view.apply {
+                id = View.NO_ID
+                text = getString(if (checked) R.string.checklist_item_done else R.string.checklist_item_todo, item)
+                textSize = prefs.textSize.toFloat()
+                val padding = dp2px(resources, 4)
+                setPadding(paddingLeft, padding, paddingRight, padding)
+                gravity = binding.dateTimeLayout.gravity
+                alpha = if (checked) 0.5f else 1f
+                paintFlags = if (checked) paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                else paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                setOnClickListener {
+                    Checklist.toggle(prefs, item)
+                    updateChecklist()
+                }
+            }
+            layout.addView(view)
+        }
     }
 
     private fun updateDday() {
@@ -162,6 +226,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
         updateWeather()
         updateDday()
+        updateChecklist()
+        updateScreenTime()
     }
 
     override fun onClick(view: View) {
@@ -180,6 +246,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             }
             R.id.setDefaultLauncher -> viewModel.resetDefaultLauncherApp(requireContext())
             R.id.weather -> updateWeather(force = true)
+            R.id.screenTime -> if (!ScreenTime.hasPermission(requireContext())) ScreenTime.openPermissionSettings(requireContext())
             else -> {
                 try { // Launch app
                     val appLocation = view.id.toString().toInt()
@@ -210,6 +277,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.date.setOnClickListener(this)
         binding.setDefaultLauncher.setOnClickListener(this)
         binding.weather.setOnClickListener(this)
+        binding.screenTime.setOnClickListener(this)
     }
 
     private fun initObservers() {

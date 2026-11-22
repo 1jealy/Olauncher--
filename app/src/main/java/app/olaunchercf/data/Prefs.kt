@@ -62,6 +62,10 @@ private const val SLEEP_OTHER_APPS = "SLEEP_OTHER_APPS"
 private const val USAGE_ALERT_MINUTES = "USAGE_ALERT_MINUTES"
 private const val SHOW_WEATHER = "SHOW_WEATHER"
 private const val DDAY_DATE = "DDAY_DATE"
+private const val SHOW_SCREEN_TIME = "SHOW_SCREEN_TIME"
+private const val CHECKLIST_ITEMS = "CHECKLIST_ITEMS"
+private const val CHECKLIST_DONE = "CHECKLIST_DONE"
+private const val CHECKLIST_DATE = "CHECKLIST_DATE"
 private const val DDAY_TITLE = "DDAY_TITLE"
 private const val WEATHER_TEXT = "WEATHER_TEXT"
 private const val WEATHER_UPDATED = "WEATHER_UPDATED"
@@ -302,6 +306,24 @@ class Prefs(val context: Context) {
     var usageAlertMinutes: Int
         get() = try { prefs.getInt(USAGE_ALERT_MINUTES, 0) } catch (_: Exception) { 0 }
         set(value) = prefs.edit().putInt(USAGE_ALERT_MINUTES, value).apply()
+
+    var showScreenTime: Boolean
+        get() = prefs.getBoolean(SHOW_SCREEN_TIME, false)
+        set(value) = prefs.edit().putBoolean(SHOW_SCREEN_TIME, value).apply()
+
+    // daily checklist, stored as JSON arrays of strings
+    var checklistItems: String
+        get() = prefs.getString(CHECKLIST_ITEMS, "").toString()
+        set(value) = prefs.edit().putString(CHECKLIST_ITEMS, value).apply()
+
+    var checklistDone: String
+        get() = prefs.getString(CHECKLIST_DONE, "").toString()
+        set(value) = prefs.edit().putString(CHECKLIST_DONE, value).apply()
+
+    // day (yyyy-MM-dd) the check marks in [checklistDone] belong to
+    var checklistDate: String
+        get() = prefs.getString(CHECKLIST_DATE, "").toString()
+        set(value) = prefs.edit().putString(CHECKLIST_DATE, value).apply()
 
     // D-day target date as yyyy-MM-dd; empty = off
     var ddayDate: String

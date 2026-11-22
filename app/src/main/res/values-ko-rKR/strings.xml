@@ -120,4 +120,13 @@
     <string name="weather_error_dns">이 네트워크에서 날씨 서버가 차단돼 있어요(DNS). 모바일 데이터로 해보거나 비공개 DNS·광고 차단을 꺼주세요.</string>
     <string name="weather_error_ssl">이 네트워크가 날씨 서버 보안 연결을 막고 있어요(학교·회사 Wi-Fi?). 모바일 데이터로 해보세요.</string>
     <string name="weather_error_timeout">날씨 서버 응답이 늦어요. 눌러서 다시 시도해주세요.</string>
+    <string name="show_screen_time">사용 시간 보여주기</string>
+    <string name="screen_time_hours">오늘 %1$d시간 %2$d분</string>
+    <string name="screen_time_minutes">오늘 %1$d분</string>
+    <string name="screen_time_no_permission">눌러서 사용 정보 접근 허용</string>
+    <string name="screen_time_permission_hint">오늘 사용 시간을 보려면 Olauncher Clutter Free의 사용 정보 접근을 허용해주세요.</string>
+    <string name="checklist">하루 체크리스트</string>
+    <string name="checklist_count">%d개</string>
+    <string name="checklist_hint">예:\n운동하기\n책 10쪽 읽기</string>
+    <string name="checklist_message">한 줄에 하나씩 입력하세요. 체크 표시는 매일 초기화돼요.</string>
 </resources>
