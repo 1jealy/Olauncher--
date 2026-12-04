@@ -173,6 +173,9 @@ class ActionService : AccessibilityService() {
     private fun isExempt(pkg: String): Boolean {
         if (pkg == packageName || pkg in ALWAYS_ALLOWED || isKeyboard(pkg)) return true
 
+        // other launchers, so switching the default home app keeps working
+        if (pkg in getHomeAppPackages(this)) return true
+
         // phone calls
         try {
             val telecom = getSystemService(Context.TELECOM_SERVICE) as TelecomManager

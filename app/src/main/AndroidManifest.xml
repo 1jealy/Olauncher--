@@ -45,21 +45,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name="app.olaunchercf.helper.FakeHomeActivity"
-            android:enabled="false"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="stateHidden"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
         <!-- Accepts web apps / shortcuts added from browsers and other apps -->
         <activity
             android:name="app.olaunchercf.helper.PinShortcutActivity"

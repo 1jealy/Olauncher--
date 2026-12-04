@@ -246,26 +246,29 @@ fun getDefaultLauncherPackage(context: Context): String {
     } else "android"
 }
 
-// Source: https://stackoverflow.com/a/13239706
+// Opens the system screen where the default home app is chosen.
+// (The old trick of briefly enabling a fake home activity no longer works on recent Android versions.)
 fun resetDefaultLauncher(context: Context) {
-    try {
-        val packageManager = context.packageManager
-        val componentName = ComponentName(context, FakeHomeActivity::class.java)
-        packageManager.setComponentEnabledSetting(
-            componentName,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP
-        )
-        val selector = Intent(Intent.ACTION_MAIN)
-        selector.addCategory(Intent.CATEGORY_HOME)
-        context.startActivity(selector)
-        packageManager.setComponentEnabledSetting(
-            componentName,
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP
-        )
-    } catch (e: Exception) {
-        e.printStackTrace()
+    val intents = listOf(
+        Intent(Settings.ACTION_HOME_SETTINGS),
+        Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+    for (intent in intents) {
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: Exception) { }
+    }
+}
+
+/** Packages that can act as the home screen (this launcher, One UI Home, ...). */
+fun getHomeAppPackages(context: Context): Set<String> {
+    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+    return try {
+        context.packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }.toSet()
+    } catch (_: Exception) {
+        emptySet()
     }
 }
 

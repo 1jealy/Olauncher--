@@ -26,7 +26,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val appList = MutableLiveData<List<AppModel>?>()
     val hiddenApps = MutableLiveData<List<AppModel>?>()
     val isOlauncherDefault = MutableLiveData<Boolean>()
-    val launcherResetFailed = MutableLiveData<Boolean>()
 
     val showTime = MutableLiveData(prefs.showTime)
     val showDate = MutableLiveData(prefs.showDate)
@@ -152,9 +151,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetDefaultLauncherApp(context: Context) {
         resetDefaultLauncher(context)
-        launcherResetFailed.value = getDefaultLauncherPackage(
-            appContext
-        ).contains(".")
     }
 
     fun updateDrawerAlignment(gravity: Constants.Gravity) {
