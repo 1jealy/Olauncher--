@@ -29,7 +29,7 @@ class AppDrawerAdapter(
     private val clickListener: (AppModel) -> Unit,
     private val appInfoListener: (AppModel) -> Unit,
     private val appHideListener: (AppDrawerFlag, AppModel) -> Unit,
-    private val appRenameListener: (String, String) -> Unit
+    private val appRenameListener: (AppModel) -> Unit
 ) : RecyclerView.Adapter<AppDrawerAdapter.ViewHolder>(), Filterable {
 
     private lateinit var prefs: Prefs
@@ -78,7 +78,7 @@ class AppDrawerAdapter(
             val name = holder.appRenameEdit.text.toString().trim()
             appModel.appAlias = name
             notifyItemChanged(holder.absoluteAdapterPosition)
-            appRenameListener(appModel.appPackage, appModel.appAlias)
+            appRenameListener(appModel)
         }
 
         holder.appRenameButton.setOnClickListener { renameCommit() }

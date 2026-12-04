@@ -109,6 +109,11 @@ suspend fun getAppsList(context: Context, showHiddenApps: Boolean = false): Muta
                 }
             }
 
+            // web apps and other pinned shortcuts
+            for (shortcut in getPinnedShortcuts(context)) {
+                if (showHiddenApps || !hiddenApps.contains(shortcut.hiddenKey)) appList.add(shortcut)
+            }
+
             appList.sortBy {
                 if (it.appAlias.isEmpty()) {
                     it.appLabel.lowercase()
@@ -135,7 +140,12 @@ suspend fun getHiddenAppsList(context: Context): MutableList<AppModel> {
 
         val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
         val collator = Collator.getInstance()
+        val shortcuts by lazy { getPinnedShortcuts(context) }
         for (hiddenPackage in hiddenAppsSet) {
+            if (hiddenPackage.contains('#')) {
+                shortcuts.firstOrNull { it.hiddenKey == hiddenPackage }?.let { appList.add(it) }
+                continue
+            }
             val appPackage = hiddenPackage.split("|")[0]
             val userString = hiddenPackage.split("|")[1]
             var userHandle = android.os.Process.myUserHandle()
@@ -155,6 +165,46 @@ suspend fun getHiddenAppsList(context: Context): MutableList<AppModel> {
         appList.sort()
         appList
     }
+}
+
+/**
+ * Pinned shortcuts, such as web apps added to the home screen from Chrome or Samsung Internet.
+ * Only the default launcher may read them.
+ */
+fun getPinnedShortcuts(context: Context): List<AppModel> {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return emptyList()
+    val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+    try {
+        if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+    } catch (_: Exception) {
+        return emptyList()
+    }
+
+    val prefs = Prefs(context)
+    val collator = Collator.getInstance()
+    val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
+    val result = mutableListOf<AppModel>()
+    val query = LauncherApps.ShortcutQuery().setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+
+    for (profile in userManager.userProfiles) {
+        val shortcuts = try { launcherApps.getShortcuts(query, profile) } catch (_: Exception) { null } ?: continue
+        for (shortcut in shortcuts) {
+            if (!shortcut.isEnabled) continue
+            val label = (shortcut.shortLabel ?: shortcut.longLabel ?: continue).toString()
+            result.add(
+                AppModel(
+                    appLabel = label,
+                    key = collator.getCollationKey(label),
+                    appPackage = shortcut.`package`,
+                    appActivityName = "",
+                    user = profile,
+                    appAlias = prefs.getAppAlias("${shortcut.`package`}#${shortcut.id}"),
+                    shortcutId = shortcut.id,
+                )
+            )
+        }
+    }
+    return result
 }
 
 // This is to ensure backward compatibility with older app versions

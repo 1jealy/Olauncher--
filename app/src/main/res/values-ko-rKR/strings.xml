@@ -129,4 +129,6 @@
     <string name="checklist_count">%d개</string>
     <string name="checklist_hint">예:\n운동하기\n책 10쪽 읽기</string>
     <string name="checklist_message">한 줄에 하나씩 입력하세요. 체크 표시는 매일 초기화돼요.</string>
+    <string name="shortcut_added">%s을(를) 앱 목록에 추가했어요</string>
+    <string name="launch_delay_cancel">취소</string>
 </resources>

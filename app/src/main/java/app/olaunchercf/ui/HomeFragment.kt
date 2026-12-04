@@ -88,6 +88,11 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         initSwipeTouchListener()
         initClickListeners()
 
+        // shrink the home apps when they do not fit, instead of cutting them off
+        binding.homeAppsLayout.addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) v.post { fitHomeApps() }
+        }
+
         // keep the home apps below the clock, date and checklist
         val minTop = dp2px(resources, 112)
         binding.dateTimeLayout.addOnLayoutChangeListener { v, _, _, _, bottom, _, _, _, _ ->
@@ -95,6 +100,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             val apps = binding.homeAppsLayout
             if (apps.paddingTop != top) v.post {
                 _binding?.homeAppsLayout?.setPadding(apps.paddingLeft, top, apps.paddingRight, apps.paddingBottom)
+                fitHomeApps()
             }
         }
     }
@@ -519,14 +525,53 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
     }
 
+    // Makes all home apps fit between the clock area and the bottom of the screen:
+    // starts from the normal text size and shrinks text and spacing only as much as needed.
+    private fun fitHomeApps() {
+        val layout = _binding?.homeAppsLayout ?: return
+        val available = layout.height - layout.paddingTop - layout.paddingBottom
+        if (available <= 0 || layout.childCount == 0) return
+
+        val baseSize = prefs.textSize.toFloat()
+        val basePadding = resources.getDimensionPixelSize(R.dimen.home_app_padding_vertical)
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(
+            layout.width - layout.paddingLeft - layout.paddingRight, View.MeasureSpec.AT_MOST
+        )
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+
+        fun apply(size: Float, padding: Int): Int {
+            var total = 0
+            layout.children.forEach { child ->
+                val text = child as TextView
+                text.textSize = size
+                text.setPadding(text.paddingLeft, padding, text.paddingRight, padding)
+                text.measure(widthSpec, heightSpec)
+                total += text.measuredHeight
+            }
+            return total
+        }
+
+        var size = baseSize
+        var padding = basePadding
+        var needed = apply(size, padding)
+        // shrink step by step; 10sp is the smallest readable size
+        while (needed > available && size > 10f) {
+            val scale = (available.toFloat() / needed).coerceIn(0.5f, 0.95f)
+            size = (size * scale).coerceAtLeast(10f)
+            padding = (padding * scale).toInt()
+            needed = apply(size, padding)
+        }
+    }
+
     // updates number of apps visible on home screen
     // does nothing if number has not changed
     private fun updateAppCount(newAppsNum: Int) {
         val oldAppsNum = binding.homeAppsLayout.size // current number
         val diff = oldAppsNum - newAppsNum
 
-        if (diff in 1 until oldAppsNum) { // 1 <= diff <= oldNumApps
-            binding.homeAppsLayout.children.drop(diff)
+        if (diff in 1..oldAppsNum) { // 1 <= diff <= oldNumApps
+            binding.homeAppsLayout.removeViews(newAppsNum, diff)
+            binding.homeAppsLayout.post { fitHomeApps() }
         } else if (diff < 0) {
             val alignment = prefs.homeAlignment.value() // make only one call to prefs and store here
 
@@ -548,6 +593,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 }
                 binding.homeAppsLayout.addView(view)
             }
+            binding.homeAppsLayout.post { fitHomeApps() }
         }
     }
 }

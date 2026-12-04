@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
@@ -73,23 +74,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun launchDelayedApp(appModel: AppModel) {
         delayedLaunch.value = null
         LaunchGate.passedPackage = appModel.appPackage
+        LaunchGate.passedAt = android.os.SystemClock.elapsedRealtime()
         launchApp(appModel)
-    }
-
-    // countdown for an app that was opened outside the launcher
-    fun requestCountdown(packageName: String) {
-        if (delayedLaunch.value?.appPackage == packageName) return
-        val launcher = appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        val user = android.os.Process.myUserHandle()
-        val activity = launcher.getActivityList(packageName, user).firstOrNull() ?: return
-        delayedLaunch.value = AppModel(
-            appLabel = activity.label.toString(),
-            key = null,
-            appPackage = packageName,
-            appActivityName = activity.componentName.className,
-            user = user,
-            appAlias = prefs.getAppAlias(packageName),
-        )
     }
 
     fun cancelDelayedLaunch() {
@@ -113,6 +99,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val appActivityName = appModel.appActivityName
         val userHandle = appModel.user
         val launcher = appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+
+        if (appModel.shortcutId != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1)
+                    launcher.startShortcut(packageName, appModel.shortcutId, null, null, userHandle)
+            } catch (e: Exception) {
+                showToastShort(appContext, "Unable to launch app")
+            }
+            return
+        }
+
         val activityInfo = launcher.getActivityList(packageName, userHandle)
 
         // TODO: Handle multiple launch activities in an app. This is NOT the way.
@@ -129,14 +126,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+        // launch in the app's own profile only, never a copy in another profile
         try {
             launcher.startMainActivity(component, userHandle, null, null)
-        } catch (e: SecurityException) {
-            try {
-                launcher.startMainActivity(component, android.os.Process.myUserHandle(), null, null)
-            } catch (e: Exception) {
-                showToastShort(appContext, "Unable to launch app")
-            }
         } catch (e: Exception) {
             showToastShort(appContext, "Unable to launch app")
         }

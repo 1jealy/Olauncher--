@@ -44,6 +44,7 @@ private const val APP_PACKAGE = "APP_PACKAGE"
 private const val APP_USER = "APP_USER"
 private const val APP_ALIAS = "APP_ALIAS"
 private const val APP_ACTIVITY = "APP_ACTIVITY"
+private const val APP_SHORTCUT = "APP_SHORTCUT"
 
 private const val SWIPE_RIGHT = "SWIPE_RIGHT"
 private const val SWIPE_LEFT = "SWIPE_LEFT"
@@ -403,6 +404,7 @@ class Prefs(val context: Context) {
         val pack = prefs.getString("${APP_PACKAGE}_$id", "").toString()
         val alias = prefs.getString("${APP_ALIAS}_$id", "").toString()
         val activity = prefs.getString("${APP_ACTIVITY}_$id", "").toString()
+        val shortcut = prefs.getString("${APP_SHORTCUT}_$id", "").toString()
 
         val userHandleString = try { prefs.getString("${APP_USER}_$id", "").toString() } catch (_: Exception) { "" }
         val userHandle: UserHandle = getUserHandleFromString(context, userHandleString)
@@ -414,12 +416,15 @@ class Prefs(val context: Context) {
             appActivityName = activity,
             user = userHandle,
             key = null,
+            shortcutId = shortcut.ifEmpty { null },
         )
     }
 
     private fun storeApp(id: String, appModel: AppModel) {
         val edit = prefs.edit()
-        edit.putString("${APP_NAME}_$id", appModel.appLabel)
+        // the label shown on the home screen: the renamed name if there is one
+        edit.putString("${APP_NAME}_$id", appModel.appAlias.ifEmpty { appModel.appLabel })
+        edit.putString("${APP_SHORTCUT}_$id", appModel.shortcutId ?: "")
         edit.putString("${APP_PACKAGE}_$id", appModel.appPackage)
         edit.putString("${APP_ACTIVITY}_$id", appModel.appActivityName)
         edit.putString("${APP_ALIAS}_$id", appModel.appAlias)
@@ -441,6 +446,17 @@ class Prefs(val context: Context) {
     // return app label
     fun getAppName(location: Int): String {
         return getHomeAppModel(location).appLabel
+    }
+
+    // after renaming an app in the app drawer, show the new name on the home screen too
+    fun updateHomeAppLabels(appModel: AppModel) {
+        val label = appModel.appAlias.ifEmpty { appModel.appLabel }
+        for (i in 0 until Constants.MAX_HOME_APPS) {
+            val home = getHomeAppModel(i)
+            if (home.appPackage == appModel.appPackage && home.shortcutId == appModel.shortcutId &&
+                home.user == appModel.user
+            ) setHomeAppName(i, label)
+        }
     }
 
     fun getAppAlias(appName: String): String {

@@ -60,6 +60,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Accepts web apps / shortcuts added from browsers and other apps -->
+        <activity
+            android:name="app.olaunchercf.helper.PinShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name="app.olaunchercf.listener.DeviceAdmin"
             android:permission="android.permission.BIND_DEVICE_ADMIN"

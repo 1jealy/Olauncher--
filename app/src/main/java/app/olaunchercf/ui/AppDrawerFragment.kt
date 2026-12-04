@@ -213,18 +213,22 @@ class AppDrawerFragment : Fragment() {
 
             if (flag == AppDrawerFlag.HiddenApps) {
                 newSet.remove(appModel.appPackage) // for backward compatibility
-                newSet.remove(appModel.appPackage + "|" + appModel.user.toString())
-            } else newSet.add(appModel.appPackage + "|" + appModel.user.toString())
+                newSet.remove(appModel.hiddenKey)
+            } else newSet.add(appModel.hiddenKey)
 
             prefs.hiddenApps = newSet
 
             if (newSet.isEmpty()) findNavController().popBackStack()
         }
-    private fun appRenameListener(): (appPackage: String, appAlias: String) -> Unit =
-        { appPackage, appAlias ->
+    private fun appRenameListener(): (appModel: AppModel) -> Unit =
+        { appModel ->
             val prefs = Prefs(requireContext())
-            prefs.setAppAlias(appPackage, appAlias)
+            prefs.setAppAlias(appModel.aliasKey(), appModel.appAlias)
+            prefs.updateHomeAppLabels(appModel)
         }
+
+    // shortcuts of one browser share the package name, so they are renamed by shortcut id
+    private fun AppModel.aliasKey(): String = if (shortcutId != null) "$appPackage#$shortcutId" else appPackage
 
     private fun renameListener(flag: AppDrawerFlag, i: Int) {
         val name = binding.search.query.toString().trim()

@@ -9,7 +9,9 @@ data class AppModel(
         val appPackage: String,
         val appActivityName: String,
         val user: UserHandle,
-        var appAlias: String
+        var appAlias: String,
+        // set for pinned shortcuts, e.g. web apps added from a browser
+        val shortcutId: String? = null,
 ) : Comparable<AppModel> {
     override fun compareTo(other: AppModel): Int = when {
         key != null && other.key != null -> key.compareTo(other.key)
@@ -17,4 +19,8 @@ data class AppModel(
     }
 
     var name: String = appAlias.ifEmpty { appLabel }
+
+    // key used in the hidden apps set
+    val hiddenKey: String
+        get() = (if (shortcutId != null) "$appPackage#$shortcutId" else appPackage) + "|" + user.toString()
 }

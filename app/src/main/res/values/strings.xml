@@ -152,4 +152,6 @@
     <string name="checklist_message">One item per line. Check marks reset every day.</string>
     <string name="checklist_item_todo">○ %s</string>
     <string name="checklist_item_done">● %s</string>
+    <string name="shortcut_added">Added %s to the app list</string>
+    <string name="launch_delay_cancel">Cancel</string>
 </resources>
