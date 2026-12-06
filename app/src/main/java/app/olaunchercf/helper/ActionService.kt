@@ -120,8 +120,8 @@ class ActionService : AccessibilityService() {
 
     // ---------- launch countdown for apps opened outside the launcher ----------
     //
-    // Apps that are not allowed (allowlist mode) and the selected delayed apps get a countdown
-    // that covers the app itself. The app is not relaunched, so an app in Secure Folder or a work
+    // In allowlist mode, apps that are not allowed get a countdown that covers the app itself.
+    // (The selected delayed apps only wait when opened from the launcher.) The app is not relaunched, so an app in Secure Folder or a work
     // profile stays the one the user opened.
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -133,6 +133,9 @@ class ActionService : AccessibilityService() {
         if (className.startsWith("android.widget.Toast")) return
 
         val now = SystemClock.elapsedRealtime()
+
+        // a browser page opened inside another app (custom tab) belongs to that app
+        if (isCustomTab(className)) return
 
         if (overlayPackage != null) {
             // events of the covered app, of the overlay itself, of the keyboard or the status bar
@@ -154,11 +157,12 @@ class ActionService : AccessibilityService() {
         if (needsCountdown(pkg)) showOverlay(pkg)
     }
 
-    private fun needsCountdown(pkg: String): Boolean {
-        if (isExempt(pkg)) return false
-        val notAllowed = prefs.allowlistMode && !prefs.allowedApps.contains(pkg)
-        return notAllowed || prefs.delayedApps.contains(pkg)
-    }
+    // allowed apps never wait here
+    private fun needsCountdown(pkg: String): Boolean =
+        prefs.allowlistMode && !prefs.allowedApps.contains(pkg) && !isExempt(pkg)
+
+    // Chrome, Samsung Internet, Firefox, ... show in-app browser pages in a "CustomTab" activity
+    private fun isCustomTab(className: String): Boolean = className.contains("CustomTab", ignoreCase = true)
 
     // windows that show up on top of apps or come from the system: they never start or stop a countdown
     private fun isNeutral(pkg: String): Boolean =
